@@ -93,7 +93,7 @@ Architecturally, the scripts are token-agnostic: everything goes through standar
 
 **Important YubiKey differences to keep in mind:**
 1. **Mature native alternatives exist for YubiKey on Windows:** `gpg-agent` (Gpg4win, OpenPGP key, in-memory PIN cache without a disk file) and FIDO2 `sk-ssh-ed25519`. Using this `SSH_ASKPASS` kit with YubiKey only makes sense if you specifically want **zero background agent daemons + a strict 3-hour TTL + instant `stop` script** for autonomous CLI/LLM agents (where FIDO2 per-command touch is impractical).
-2. **Stricter PIV PIN retry counter:** YubiKey PIV allows only **3 wrong PIN attempts** by default (unlike Rutoken ECP's 10), though a successful login resets it; unlocking requires the PUK (also 3 attempts).
+2. **Stricter PIV PIN retry counter:** YubiKey PIV allows only **3 consecutive wrong PIN attempts** by default (vs. 10 on Rutoken ECP; both reset on a successful login); unlocking requires the PUK (also 3 attempts).
 3. **PIV key policies:** when generating a PIV key in slot `9a` with `ykman`, configure `--pin-policy` and `--touch-policy=never` explicitly if you intend to use it unattended with agents — otherwise the hardware will block waiting for a physical touch.
 
 ---
@@ -156,7 +156,7 @@ Insert the Rutoken, open **Rutoken Control Center**, and:
 - Change the factory **User PIN** (typically `12345678`) to your own PIN.
 - Make sure you know and safely record the **SO PIN (Admin PIN / PUK)** (factory default is typically `87654321`; optionally change it too).
 
-> **Important Rutoken ECP behavior:** the User PIN retry counter (typically 10 failed attempts) **does NOT reset on successful login** — failed attempts accumulate over time. If exhausted, the User PIN locks and can only be unlocked using the SO PIN (via Control Center or `pkcs11-tool --unlock-pin`). You can check remaining attempts in Rutoken Control Center.
+> **Note on Rutoken ECP PIN retries:** Rutoken ECP allows **10 consecutive wrong User PIN attempts** by default. A successful login resets the counter back to 10, but 10 consecutive failures (for example, if an unverified typo were cached and retried by an agent) lock the User PIN until unlocked with the SO PIN (via Control Center or `pkcs11-tool --unlock-pin`). Remaining attempts are shown in Rutoken Control Center.
 
 ### 1.2. Inspect Slots & Verify Hardware ECDSA P-384 Support
 
