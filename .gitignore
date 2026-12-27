@@ -1,0 +1,12 @@
+# Local key/cache exports and archives
+*.dat
+*.der
+*.pem
+*.pub
+*.ppk
+*.7z
+*.zip
+
+# OS artifacts
+Thumbs.db
+.DS_Store
