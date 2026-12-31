@@ -22,21 +22,21 @@ File-based SSH keys (`~/.ssh/id_ed25519`) clash badly with local AI coding agent
 
 ## Why ECDSA P-384 (`secp384r1`) — Rationale for Late 2026
 
-Choosing `ECDSA P-384` here is a deliberate engineering optimum at the intersection of cryptography, smart-card hardware, and OpenSSH support:
+Choosing `ECDSA P-384` here is a deliberate engineering optimum at the intersection of cryptography, smart-card hardware, OpenSSH support, and late-2026 regulatory guidance:
 
-1. **High classical security margin (~192 bits).**
-   NIST P-384 (`secp384r1`) provides ~192-bit classical security ($O(2^{192})$ via Pollard's $\rho$) — stronger than `Ed25519` and `P-256` (~128 bits) and `RSA-3072/4096` — while keeping keys compact and on-card signing fast (tens of milliseconds).
+1. **Aligned with the December 2026 NSA / CISA / NIST guidance (~192-bit classical margin).**
+   Following December 2026 disclosures from frontier AI labs (Anthropic and OpenAI) regarding mathematical weaknesses in conventional public-key primitives, joint **NSA / CISA / NIST** advisories flagged DSA, deprecated DH groups, pairing-based ECC, and **prime-field elliptic curves smaller than 384 bits — explicitly including `P-256` and `Ed25519`** — for accelerated phase-out, while designating **`P-384` (`secp384r1`) and `P-521`** as approved interim stopgaps until post-quantum signatures (`ML-DSA`) are widely deployed. NIST P-384 provides ~192-bit classical security ($O(2^{192})$ via Pollard's $\rho$) while keeping keys compact and on-card signing fast (tens of milliseconds).
 2. **Software ECDSA nonce ($k$) risk is mitigated in hardware.**
    The main historical argument against software ECDSA compared to Ed25519 is catastrophic key recovery from a weak or repeated nonce $k$. Here, signing happens **inside the token's protected crypto chip** using its hardware RNG; the host OS only sends the digest and never sees either the private key or $k$.
 3. **Why not alternative algorithms in the `Rutoken ECP + PKCS#11 + Win32-OpenSSH` stack:**
-   - **Not Ed25519:** Ed25519 is ideal for file-based keys, but standard Rutoken ECP firmware implements GOST, RSA, and NIST ECDSA — not `CKM_EDDSA` — and PKCS#11 Ed25519 support in Win32-OpenSSH is limited. ECDSA over PKCS#11 (`ecdsa-sha2-nistp256/384/521`) works reliably end to end.
-   - **Not RSA:** `RSA-2048` (~112-bit security) is approaching deprecation by late 2026, while `RSA-4096` is noticeably slow on smart cards (both keygen and repeated `ssh`/`git` calls) and unsupported by some firmware revisions.
+   - **Not Ed25519 / P-256:** beyond the December 2026 NSA/NIST accelerated deprecation of 256-bit curves, standard Rutoken ECP firmware implements GOST, RSA, and NIST ECDSA — not `CKM_EDDSA` — and PKCS#11 Ed25519 support in Win32-OpenSSH is limited. `ECDSA P-384` over PKCS#11 (`ecdsa-sha2-nistp384`) works reliably end to end.
+   - **Not RSA:** `RSA-2048` (~112-bit security) is deprecated/approaching end of life, while `RSA-4096` is noticeably slow on smart cards (both keygen and repeated `ssh`/`git` calls) and unsupported by some firmware revisions.
    - **Not GOST R 34.10-2012:** Vanilla OpenSSH clients and servers do not support GOST without custom forks on both sides.
    - **Not FIDO2 (`sk-*`):** FIDO2 is great for interactive human logins (physical touch per operation), but incompatible with unattended 3-hour agent sessions; standard Rutoken ECP is also not a FIDO2 device.
 4. **Post-quantum cryptography (PQC) perspective in late 2026:**
-   - It is essential to separate **key exchange (KEX)** from **authentication signatures**. *Harvest Now, Decrypt Later (HNDL)* attacks target **KEX only**, and modern OpenSSH (9.9+/10.x) already mitigates this by default using hybrid post-quantum KEX (`mlkem768x25519-sha256`), completely independent of your SSH identity key type.
-   - Authentication signatures cannot be forged retroactively: an attacker would need a cryptographically relevant quantum computer (CRQC) capable of running Shor's algorithm against P-384 **in real time** (before key rotation). As of late 2026, no such CRQC exists, and NIST post-quantum signatures (ML-DSA / FIPS 204) do not yet have broad end-to-end support across `OpenSSH + hardware PKCS#11 tokens`.
-   - **Bottom line:** in late 2026, **hardware ECDSA P-384 + modern OpenSSH with PQC KEX** addresses today's real threat (key theft on workstations running AI agents/stealers) with a ~192-bit classical margin and HNDL protection.
+   - Separate **key exchange (KEX)** from **authentication signatures**. *Harvest Now, Decrypt Later (HNDL)* attacks target **KEX only**, and modern OpenSSH (9.9+/10.x) already mitigates this by default using hybrid post-quantum KEX (`mlkem768x25519-sha256`), where `ML-KEM-768` protects the exchange independently of `X25519` and your SSH identity key type.
+   - Authentication signatures cannot be forged retroactively, and NIST post-quantum signatures (`ML-DSA` / FIPS 204) do not yet have broad end-to-end support across `OpenSSH + hardware PKCS#11 tokens`.
+   - **Bottom line:** as of late 2026, **hardware `ECDSA P-384` + modern OpenSSH with PQC KEX** is the strongest practical bridge: it avoids the newly flagged 256-bit curves (`P-256`/`Ed25519`), eliminates workstation key theft by AI agents/stealers, and protects traffic against HNDL until `ML-DSA` arrives on hardware tokens.
 
 ---
 
