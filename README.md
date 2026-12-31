@@ -2,6 +2,8 @@
 
 **[English](README.md)** | **[Русский](README.ru.md)**
 
+> **Full write-up (RU):** [Hardware SSH key for an AI agent: time-boxed access lease via Rutoken on Windows](https://laecon.net/publications/ssh-token-lease/)
+
 Step-by-step setup and zero-daemon PowerShell scripts for using a hardware-backed **ECDSA P-384** SSH key on **Rutoken ECP** (and potentially other PKCS#11 tokens) with **Win32-OpenSSH** on Windows 10/11 — designed for both humans and autonomous CLI/LLM coding agents (`ssh`, `git`).
 
 ---
